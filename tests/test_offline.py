@@ -2044,6 +2044,49 @@ def test_the_account_creation_bound_uses_two_rolling_windows() -> None:
     throttle.reset()
 
 
+def test_open_questions_surface_newest_first() -> None:
+    """The three you can see must be about what you just wrote.
+
+    The screen shows three at a time on purpose — a month of writing must not become
+    the deposition the charter forbids. With oldest-first ordering that cap meant the
+    same three sat there forever and every question a new entry raised was appended
+    below the fold, so writing an entry did not move the list.
+
+    The teaching staff hit exactly that: "we entered observations and did not see the
+    follow-up prompts change." Nothing was broken. The questions were real, saved, and
+    ranked last.
+
+    Material still outranks optional, because that ordering is a judgment about what is
+    worth a person's attention and recency is only a tiebreak within it.
+    """
+    s, acct, dom = fresh()
+
+    old = s.create_entry(acct, dom, body="An entry from a while ago.")
+    s.save_interrogation(acct, entry_id=old, claim="He's always late.",
+                         gap_kind="frequency", question="OLDEST material",
+                         materiality="material")
+    s.save_interrogation(acct, entry_id=old, claim="Nothing ever changes.",
+                         gap_kind="frequency", question="OLD optional",
+                         materiality="optional")
+
+    new = s.create_entry(acct, dom, body="The entry written just now.")
+    s.save_interrogation(acct, entry_id=new, claim="He is not interested.",
+                         gap_kind="comparison", question="NEWEST material",
+                         materiality="material")
+
+    rows = s.list_interrogations(acct, unanswered_only=True)
+    qs = [r["question"] for r in rows]
+
+    check("the newest material question comes first", qs[0] == "NEWEST material", qs)
+    check("the older material one is still above the optional",
+          qs.index("OLDEST material") < qs.index("OLD optional"), qs)
+    check("optional stays last whatever its age", qs[-1] == "OLD optional", qs)
+    check("nothing is dropped", len(qs) == 3, qs)
+
+    # The cap is the screen's, not the store's: everything is still returned and counted.
+    check("the store returns them all, so 'N more' can be truthful", len(rows) == 3)
+
+
 def main() -> int:
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:

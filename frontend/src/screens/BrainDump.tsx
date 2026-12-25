@@ -600,7 +600,7 @@ function Reading({ analysis, criterionNames }: {
         )}
       </Card>
 
-      {(analysis.questions?.length ?? 0) > 0 && (
+      {(analysis.questions?.length ?? 0) > 0 ? (
         <Card className="p-6 sm:p-7">
           <h2 className="font-serif text-xl">Let's examine that</h2>
           <ul className="mt-5 space-y-5">
@@ -611,6 +611,36 @@ function Reading({ analysis, criterionNames }: {
               </li>
             ))}
           </ul>
+        </Card>
+      ) : (
+        /* **Say why there is nothing, rather than rendering nothing.**
+         *
+         * This block used to be `&&`, so an entry that raised no questions produced no
+         * card at all — a silent gap where the examination normally sits. The teaching
+         * staff hit it on 2026-12: *"we entered observations and did not see the
+         * follow-up prompts change."*
+         *
+         * Nothing was broken. Reasoning runs on a stated conclusion, so an entry that
+         * reports what happened without claiming what it means is routed past it, by
+         * design and to save a model call. But the screen never said so, and silence
+         * reads as failure. This is the same shape as the safety halt above and the
+         * three rules in the report: correct underneath, invisible where it mattered.
+         *
+         * It must not read as a reprimand. Writing without drawing a conclusion is not
+         * a worse entry, and the charter forbids manufacturing doubt from nothing. */
+        <Card className="p-6 sm:p-7">
+          <h2 className="font-serif text-xl">Nothing to pin down here</h2>
+          <p className="voice text-lg mt-3 leading-relaxed">
+            KRYteria asks when you've drawn a conclusion it can examine — <em>he's just
+            not that interested</em>, <em>this always happens</em>. You wrote what
+            happened without saying what it meant, so there was nothing to push on.
+          </p>
+          <p className="text-sm text-muted mt-3">
+            That's not a thinner entry. It's recorded, it's mapped to your criteria, and
+            it counts as evidence the same way. Questions appear when there's a claim
+            worth testing — and inventing one from an entry that didn't make it would be
+            manufacturing doubt.
+          </p>
         </Card>
       )}
 

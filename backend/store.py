@@ -1477,7 +1477,22 @@ class Store:
             args.append(entry_id)
         if unanswered_only:
             sql += " AND answered_at IS NULL AND declined_at IS NULL"
-        sql += " ORDER BY materiality = 'optional', asked_at"
+        # Material first, then NEWEST first.
+        #
+        # It was oldest-first, which is wrong the moment questions accumulate. The screen
+        # shows three at a time — deliberately, so a month of writing cannot turn into a
+        # deposition — so oldest-first meant the same three sat there forever and every
+        # question a new entry raised was appended below the fold. Write an entry, and
+        # the list did not move.
+        #
+        # The teaching staff hit exactly this on 2026-12: *"we entered observations and
+        # did not see the follow-up prompts change."* Nothing was broken; the new
+        # questions were real, saved, and ranked last.
+        #
+        # Newest-first makes the three you can see the three about what you just wrote,
+        # which is also when you can best answer them. The older ones are still one tap
+        # away under "N more", still counted, never dropped.
+        sql += " ORDER BY materiality = 'optional', asked_at DESC, id DESC"
         with self.read() as conn:
             return [dict(r) for r in conn.execute(sql, args)]
 
